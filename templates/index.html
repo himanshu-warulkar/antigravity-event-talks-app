@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Tracker</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Background blur spots for mesh gradient look -->
+    <div class="mesh-gradient">
+        <div class="blur-spot blue"></div>
+        <div class="blur-spot gold"></div>
+        <div class="blur-spot purple"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo-wrapper">
+                    <svg viewBox="0 0 24 24" class="bq-logo" fill="none" xmlns="http://www.w3.org/2005/Atom">
+                        <!-- BigQuery icon-like design in SVG -->
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-title">Release Notes Tracker</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-indicator">
+                    <span class="pulse-dot"></span>
+                    <span class="status-text">Feed Live</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar card">
+            <div class="stat-item">
+                <span class="stat-label">Total Updates</span>
+                <span id="total-count" class="stat-value">-</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-label">Last Checked</span>
+                <span id="last-checked" class="stat-value">-</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-label">Feed Source</span>
+                <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" class="feed-link">
+                    <span>Google Cloud RSS</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+            </div>
+        </section>
+
+        <!-- Filters & Search -->
+        <section class="controls-section">
+            <div class="search-wrapper">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keywords...">
+                <button id="clear-search" class="clear-btn" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="filters-wrapper">
+                <span class="filter-label">Filter by type:</span>
+                <div class="filter-chips">
+                    <button class="chip active" data-type="all">All</button>
+                    <button class="chip" data-type="Feature">Features</button>
+                    <button class="chip" data-type="Issue">Issues</button>
+                    <button class="chip" data-type="Announcement">Announcements</button>
+                    <button class="chip" data-type="Deprecation">Deprecations</button>
+                    <button class="chip" data-type="General">General</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Feed Grid -->
+        <main class="feed-section">
+            <div id="loading-state" class="loading-grid">
+                <!-- Skeleton cards -->
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>
+            
+            <div id="error-state" class="error-container" style="display: none;">
+                <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                <h3>Failed to fetch releases</h3>
+                <p id="error-message">Could not connect to the BigQuery Feed server.</p>
+                <button id="retry-btn" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrows-rotate"></i> Try Again
+                </button>
+            </div>
+
+            <div id="empty-state" class="empty-container" style="display: none;">
+                <i class="fa-solid fa-magnifying-glass-chart empty-icon"></i>
+                <h3>No updates found</h3>
+                <p>Try searching for a different keyword or checking other filter types.</p>
+            </div>
+
+            <div id="releases-feed" class="releases-grid" style="display: none;">
+                <!-- Dynamically populated release notes cards -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Floating Tweet Drawer -->
+    <div id="tweet-drawer" class="tweet-drawer">
+        <div class="drawer-overlay"></div>
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <div class="drawer-title-group">
+                    <i class="fa-brands fa-x-twitter x-logo"></i>
+                    <h2>Prepare Tweet for Update</h2>
+                </div>
+                <button id="close-drawer" class="close-btn" title="Close Panel">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="drawer-body">
+                <div class="selected-details card">
+                    <div class="detail-header">
+                        <span id="tweet-date" class="tweet-badge-date">Date</span>
+                        <span id="tweet-type" class="badge">Type</span>
+                    </div>
+                    <div id="tweet-content-preview" class="tweet-content-preview">
+                        <!-- Preview of the update text -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tweet-textarea">Customize Tweet Text</label>
+                    <textarea id="tweet-textarea" rows="4" maxlength="280" placeholder="Write something..."></textarea>
+                    <div class="char-count-wrapper">
+                        <span id="char-count">0 / 280</span>
+                    </div>
+                </div>
+                
+                <div class="drawer-actions">
+                    <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+                    <button id="btn-share-tweet" class="btn btn-tweet">
+                        <i class="fa-brands fa-x-twitter"></i>
+                        <span>Share on X</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
